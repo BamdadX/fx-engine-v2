@@ -4,873 +4,279 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FX ENGINE — EXECUTION PLATFORM</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-
-/* ── Fonts ─────────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap');
-
-/* ── Tokens ─────────────────────────────────────────────────────── */
-:root {
-  --bg:      #070b0f;
-  --surface: #0d1318;
-  --surface2:#10171e;
-  --border:  #1e2a35;
-  --border2: #2a3a4a;
-  --text:    #c8d8e8;
-  --muted:   #506070;
-  --accent:  #00c8ff;
-  --green:   #00e87a;
-  --red:     #ff3a5c;
-  --orange:  #ff8c00;
-  --yellow:  #ffd600;
-  --elite:   #ff6b00;
-}
-
-/* ── Reset ──────────────────────────────────────────────────────── */
-*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-/* ── Scrollbar ──────────────────────────────────────────────────── */
-::-webkit-scrollbar            { width: 4px; height: 4px; }
-::-webkit-scrollbar-track      { background: transparent; }
-::-webkit-scrollbar-thumb      { background: var(--border2); border-radius: 2px; }
-::-webkit-scrollbar-thumb:hover{ background: var(--muted); }
-
-/* ── Body ───────────────────────────────────────────────────────── */
-html, body { height: 100%; overflow: hidden; }
-
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: 'DM Sans', sans-serif;
-}
-
-/* Grid overlay */
-body::before {
-  content: '';
-  position: fixed; inset: 0; z-index: 0;
-  background-image:
-    linear-gradient(rgba(0,200,255,0.014) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,200,255,0.014) 1px, transparent 1px);
-  background-size: 44px 44px;
-  pointer-events: none;
-}
-
-/* Atmospheric depth glows */
-body::after {
-  content: '';
-  position: fixed; inset: 0; z-index: 0;
-  background:
-    radial-gradient(ellipse 55% 45% at 15% 25%, rgba(0,200,255,0.035) 0%, transparent 65%),
-    radial-gradient(ellipse 40% 35% at 85% 75%, rgba(0,232,122,0.025) 0%, transparent 65%);
-  pointer-events: none;
-}
-
-/* ── Marquee bar ────────────────────────────────────────────────── */
-.marquee-wrap {
-  position: relative; z-index: 10;
-  height: 40px;
-  background: rgba(7,11,15,0.96);
-  border-bottom: 1px solid var(--border);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.marquee-track {
-  display: flex;
-  white-space: nowrap;
-  animation: marquee 45s linear infinite;
-  will-change: transform;
-}
-
-.marquee-wrap:hover .marquee-track { animation-play-state: paused; }
-
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
-
-.mq-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 20px;
-  font-family: 'Space Mono', monospace;
-  font-size: 11px;
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-.mq-item:hover { opacity: 0.75; }
-
-.mq-pair  { color: #fff; font-weight: 700; letter-spacing: 1px; }
-.mq-price { font-weight: 700; }
-.mq-arrow { font-size: 9px; }
-.mq-dist  { color: var(--muted); font-size: 9px; }
-.mq-sep   { color: var(--border2); margin-left: 14px; }
-
-/* ── App shell ──────────────────────────────────────────────────── */
-.shell {
-  position: relative; z-index: 1;
-  display: flex;
-  height: calc(100vh - 40px);
-  overflow: hidden;
-}
-
-/* ── Sidebar ────────────────────────────────────────────────────── */
-.sidebar {
-  width: 248px;
-  min-width: 248px;
-  height: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
-  background: rgba(8,12,18,0.92);
-  border-right: 1px solid var(--border);
-  scrollbar-width: thin;
-  flex-shrink: 0;
-}
-
-/* Logo */
-.sb-logo {
-  padding: 20px 18px 16px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.sb-logo-text {
-  font-family: 'Bebas Neue';
-  font-size: 28px;
-  letter-spacing: 5px;
-  background: linear-gradient(135deg, #ffffff 0%, var(--accent) 55%, #007aaa 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  line-height: 1;
-}
-
-.sb-logo small {
-  display: block;
-  font-family: 'Space Mono';
-  font-size: 8px;
-  letter-spacing: 2px;
-  color: var(--muted);
-  margin-top: 5px;
-  text-transform: uppercase;
-}
-
-/* Nav */
-.sb-nav {
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 18px;
-  font-family: 'Space Mono';
-  font-size: 10px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color 0.15s, background 0.15s;
-  border-left: 3px solid transparent;
-  user-select: none;
-}
-.nav-item:hover { color: var(--text); background: rgba(255,255,255,0.02); }
-.nav-item.on {
-  color: var(--accent);
-  border-left-color: var(--accent);
-  background: rgba(0,200,255,0.06);
-}
-.nav-icon { font-size: 12px; width: 14px; text-align: center; }
-
-/* Section headers in sidebar */
-.sb-head {
-  padding: 14px 18px 6px;
-  font-family: 'Space Mono';
-  font-size: 8px;
-  letter-spacing: 2.5px;
-  color: var(--muted);
-  text-transform: uppercase;
-}
-
-/* Shortlist */
-.sl-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 18px;
-  cursor: pointer;
-  transition: background 0.15s;
-  border-left: 3px solid transparent;
-}
-.sl-item:hover { background: rgba(0,200,255,0.03); }
-.sl-icon  { font-size: 11px; width: 14px; text-align: center; flex-shrink: 0; }
-.sl-pair  { font-family: 'Space Mono'; font-size: 10px; font-weight: 700; color: #fff; flex: 1; }
-.sl-verdict { font-family: 'Space Mono'; font-size: 8px; letter-spacing: 0.5px; text-align: right; }
-
-/* Risk plan in sidebar */
-.sb-risk { padding: 4px 0 10px; border-bottom: 1px solid var(--border); }
-.rp-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 5px 18px;
-  font-family: 'Space Mono';
-  font-size: 9px;
-}
-.rp-label { color: var(--muted); }
-.rp-val   { font-weight: 700; text-align: right; }
-.rp-row.tot { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
-.rp-row.tot .rp-label { color: var(--text); }
-
-/* Feed status at sidebar bottom */
-.sb-feed {
-  margin-top: auto;
-  padding: 12px 18px 14px;
-  border-top: 1px solid var(--border);
-  font-family: 'Space Mono';
-  font-size: 9px;
-  color: var(--muted);
-  line-height: 1.6;
-  flex-shrink: 0;
-}
-
-.feed-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-.feed-src { color: var(--text); }
-#feedTime  { color: var(--accent); }
-
-.refresh-btn {
-  width: 100%;
-  background: rgba(0,200,255,0.06);
-  border: 1px solid rgba(0,200,255,0.2);
-  color: var(--accent);
-  font-family: 'Space Mono';
-  font-size: 9px;
-  letter-spacing: 1px;
-  padding: 8px;
-  cursor: pointer;
-  border-radius: 4px;
-  transition: background 0.15s, border-color 0.15s;
-  text-align: center;
-}
-.refresh-btn:hover { background: rgba(0,200,255,0.12); border-color: var(--accent); }
-.refresh-btn:disabled { opacity: 0.45; cursor: default; }
-
-.refresh-icon { display: inline-block; }
-.refresh-btn.loading .refresh-icon { animation: spin 0.7s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* ── Main content ───────────────────────────────────────────────── */
-.main {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 20px 22px;
-}
-
-/* Error banner */
-.err-banner {
-  display: none;
-  background: rgba(255,58,92,0.07);
-  border: 1px solid rgba(255,58,92,0.25);
-  border-left: 3px solid var(--red);
-  color: var(--red);
-  font-family: 'Space Mono';
-  font-size: 10px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  border-radius: 4px;
-  line-height: 1.6;
-}
-
-/* Flat account banner */
-.flat-banner {
-  display: flex;
-  gap: 10px;
-  background: rgba(0,232,122,0.04);
-  border: 1px solid rgba(0,232,122,0.18);
-  border-left: 3px solid var(--green);
-  padding: 10px 16px;
-  margin-bottom: 20px;
-  border-radius: 4px;
-  font-family: 'Space Mono';
-  font-size: 9.5px;
-  letter-spacing: 0.3px;
-  color: var(--green);
-  line-height: 1.7;
-}
-.flat-banner b { color: #fff; }
-
-/* ── Pages ──────────────────────────────────────────────────────── */
-.page     { display: none; }
-.page.on  { display: block; animation: fadeIn 0.2s ease; }
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: none; }
-}
-
-/* ── Cards grid ─────────────────────────────────────────────────── */
-.cards {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-}
-
-/* ── Glass card ─────────────────────────────────────────────────── */
-.card {
-  background: rgba(13,19,24,0.6);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-radius: 8px;
-  border: 1px solid rgba(42,58,74,0.7);
-  border-left: 3px solid var(--border2);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.45), 0 0 0 0 transparent;
-  overflow: hidden;
-  animation: slideUp 0.4s ease both;
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
-}
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: none; }
-}
-
-.card:hover {
-  transform: translateY(-3px) scale(1.005);
-}
-
-/* Direction glow variants */
-.card.b-elite {
-  border-left-color: var(--elite);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.45), 0 0 28px rgba(255,107,0,0.15);
-}
-.card.b-elite:hover {
-  box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 40px rgba(255,107,0,0.25);
-}
-.card.b-sell {
-  border-left-color: var(--red);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.45), 0 0 20px rgba(255,58,92,0.1);
-}
-.card.b-sell:hover {
-  box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 32px rgba(255,58,92,0.2);
-}
-.card.b-buy {
-  border-left-color: var(--green);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.45), 0 0 20px rgba(0,232,122,0.1);
-}
-.card.b-buy:hover {
-  box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 32px rgba(0,232,122,0.2);
-}
-.card.b-pend {
-  border-left-color: var(--accent);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.45), 0 0 20px rgba(0,200,255,0.1);
-}
-.card.b-pend:hover {
-  box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 32px rgba(0,200,255,0.2);
-}
-.card.b-warn {
-  border-left-color: var(--orange);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.45), 0 0 20px rgba(255,140,0,0.1);
-}
-.card.watch { border-left-color: var(--muted); }
-
-/* ── Card banner ────────────────────────────────────────────────── */
-.card-banner {
-  padding: 6px 14px;
-  font-family: 'Space Mono';
-  font-size: 8.5px;
-  letter-spacing: 0.7px;
-  line-height: 1.4;
-}
-.bn-green  { background: rgba(0,232,122,0.08);  color: var(--green);  border-bottom: 1px solid rgba(0,232,122,0.14); }
-.bn-blue   { background: rgba(0,200,255,0.08);  color: var(--accent); border-bottom: 1px solid rgba(0,200,255,0.14); }
-.bn-red    { background: rgba(255,58,92,0.08);  color: var(--red);    border-bottom: 1px solid rgba(255,58,92,0.14); }
-.bn-orange { background: rgba(255,140,0,0.08);  color: var(--orange); border-bottom: 1px solid rgba(255,140,0,0.18);}
-
-/* ── Card header ────────────────────────────────────────────────── */
-.card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 12px 14px 8px;
-  gap: 10px;
-}
-.card-pair {
-  font-family: 'Bebas Neue';
-  font-size: 26px;
-  letter-spacing: 3px;
-  color: #fff;
-  line-height: 1;
-}
-.badges {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: flex-end;
-  flex-shrink: 0;
-}
-.badge {
-  font-family: 'Space Mono';
-  font-size: 7.5px;
-  letter-spacing: 1px;
-  padding: 3px 6px;
-  border: 1px solid;
-  border-radius: 3px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.bd-sell { border-color: rgba(255,58,92,0.5);   color: var(--red);    background: rgba(255,58,92,0.08);  }
-.bd-buy  { border-color: rgba(0,232,122,0.5);   color: var(--green);  background: rgba(0,232,122,0.08);  }
-.bd-pend { border-color: rgba(0,200,255,0.5);   color: var(--accent); background: rgba(0,200,255,0.08);  }
-.bd-skip { border-color: rgba(80,96,112,0.5);   color: var(--muted);  }
-.bd-rr   { border-color: rgba(255,107,0,0.5);   color: var(--elite);  background: rgba(255,107,0,0.07);  }
-
-/* ── Sparkline ──────────────────────────────────────────────────── */
-.card-chart {
-  height: 68px;
-  overflow: hidden;
-  margin: 0 0 0 0;
-}
-.card-chart canvas {
-  width: 100% !important;
-  height: 68px !important;
-  display: block;
-}
-
-/* ── Card body ──────────────────────────────────────────────────── */
-.card-body { padding: 12px 14px 14px; }
-
-/* Live price strip */
-.live-strip {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: rgba(0,0,0,0.25);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 9px 12px;
-  margin-bottom: 11px;
-}
-.live-lbl {
-  font-family: 'Space Mono';
-  font-size: 8px;
-  color: var(--muted);
-  letter-spacing: 1px;
-  margin-bottom: 3px;
-}
-.live-price {
-  font-family: 'Space Mono';
-  font-size: 20px;
-  font-weight: 700;
-  color: #fff;
-  letter-spacing: 0.5px;
-  transition: text-shadow 0.3s;
-}
-.live-price.sell-price  { text-shadow: 0 0 10px rgba(255,58,92,0.4);   }
-.live-price.buy-price   { text-shadow: 0 0 10px rgba(0,232,122,0.4);   }
-.live-price.pend-price  { text-shadow: 0 0 10px rgba(0,200,255,0.4);   }
-
-@keyframes priceGlow {
-  0%   { text-shadow: 0 0 0 rgba(0,200,255,0); }
-  40%  { text-shadow: 0 0 20px rgba(0,200,255,0.9); }
-  100% { text-shadow: inherit; }
-}
-.live-price.flashing { animation: priceGlow 0.7s ease; }
-
-.prox {
-  font-family: 'Space Mono';
-  font-size: 9px;
-  text-align: right;
-  line-height: 1.65;
-}
-
-/* Fresh entry strip */
-.fresh-strip {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 9px;
-  padding: 9px 11px;
-  border-radius: 5px;
-  border: 1px solid var(--border);
-  background: rgba(0,0,0,0.2);
-}
-.fresh-tag {
-  font-family: 'Space Mono';
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  padding: 4px 8px;
-  border: 1px solid;
-  border-radius: 3px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.fr-enter { color: var(--green);  border-color: rgba(0,232,122,0.6);   background: rgba(0,232,122,0.1);  }
-.fr-cond  { color: var(--yellow); border-color: rgba(255,214,0,0.5);   background: rgba(255,214,0,0.08); }
-.fr-late  { color: var(--red);    border-color: rgba(255,58,92,0.5);   background: rgba(255,58,92,0.08); }
-.fr-no    { color: var(--muted);  border-color: rgba(80,96,112,0.5);   }
-
-.fresh-lbl { font-family: 'Space Mono'; font-size: 7.5px; color: var(--muted); letter-spacing: 1px; margin-bottom: 3px; display: block; }
-.fresh-txt { font-size: 10px; color: var(--muted); line-height: 1.5; }
-
-/* Arrow strip */
-.arrow-strip {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 11px;
-  padding: 7px 11px;
-  border-radius: 4px;
-  border: 1px dashed var(--border);
-  background: rgba(255,255,255,0.01);
-}
-.arrow-tag {
-  font-family: 'Space Mono';
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  padding: 3px 7px;
-  border: 1px solid;
-  border-radius: 3px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.ar-close { color: var(--green);  border-color: rgba(0,232,122,0.35); }
-.ar-mid   { color: var(--yellow); border-color: rgba(255,214,0,0.35); }
-.ar-far   { color: var(--red);    border-color: rgba(255,58,92,0.35); }
-.ar-none  { color: var(--muted);  border-color: var(--border2); }
-
-.arrow-lbl { font-family: 'Space Mono'; font-size: 7.5px; color: var(--muted); letter-spacing: 1px; margin-bottom: 3px; display: block; }
-.arrow-txt { font-size: 10px; color: var(--muted); line-height: 1.5; }
-
-/* Levels grid */
-.lv {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.lv > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
-
-.lv-l {
-  font-family: 'Space Mono';
-  font-size: 7.5px;
-  color: var(--muted);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  margin-bottom: 2px;
-}
-.lv-v {
-  font-family: 'Space Mono';
-  font-size: 12px;
-  font-weight: 700;
-  color: #fff;
-}
-
-/* Color utilities */
-.c-green  { color: var(--green);  }
-.c-red    { color: var(--red);    }
-.c-blue   { color: var(--accent); }
-.c-yellow { color: var(--yellow); }
-.c-orange { color: var(--elite);  }
-.c-muted  { color: var(--muted);  }
-
-/* ── Card footer: gauge + note ──────────────────────────────────── */
-.card-footer {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(30,42,53,0.8);
-}
-
-.gauge-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 2px;
-}
-.gauge-lbl {
-  font-family: 'Space Mono';
-  font-size: 7px;
-  letter-spacing: 1.5px;
-  color: var(--muted);
-}
-.gauge-svg { display: block; overflow: visible; }
-.gauge-arc {
-  stroke-dasharray: 125.66;
-  stroke-dashoffset: 125.66;
-  transition: stroke-dashoffset 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.25s;
-}
-.gauge-txt {
-  font-family: 'Space Mono', monospace;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.note {
-  flex: 1;
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.55;
-  display: flex;
-  gap: 6px;
-}
-.dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
-.dt-g { background: var(--green);  }
-.dt-b { background: var(--accent); }
-.dt-y { background: var(--yellow); }
-.dt-o { background: var(--elite);  }
-.dt-r { background: var(--red);    }
-
-/* ── History / Rulebook ─────────────────────────────────────────── */
-.panel {
-  background: rgba(13,19,24,0.6);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.panel-h {
-  padding: 11px 16px;
-  border-bottom: 1px solid var(--border);
-  font-family: 'Space Mono';
-  font-size: 9px;
-  letter-spacing: 2px;
-  color: var(--muted);
-  text-transform: uppercase;
-  background: linear-gradient(to bottom, rgba(255,255,255,0.025), transparent);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-table { width: 100%; border-collapse: collapse; font-family: 'Space Mono'; font-size: 10px; }
-th {
-  text-align: left; padding: 10px 14px;
-  color: var(--muted); font-size: 8px; letter-spacing: 1px;
-  text-transform: uppercase; border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-td { padding: 9px 14px; border-bottom: 1px solid rgba(30,42,53,0.6); vertical-align: top; line-height: 1.5; }
-tr:hover td { background: rgba(0,200,255,0.015); }
-
-.rules { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.rule {
-  background: rgba(13,19,24,0.6);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--border2);
-  border-radius: 8px;
-  padding: 14px 16px;
-  transition: border-left-color 0.2s;
-}
-.rule:hover { border-left-color: var(--accent); }
-.rule h3 { font-family: 'Bebas Neue'; font-size: 16px; letter-spacing: 2px; color: var(--accent); margin-bottom: 8px; }
-.rule p, .rule li { font-size: 12px; color: var(--text); line-height: 1.6; }
-.rule ul { padding-left: 16px; margin-top: 4px; }
-.rule .hl { color: var(--yellow); }
-
-/* ── Responsive ─────────────────────────────────────────────────── */
-@media (max-width: 1100px) {
-  .cards { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 900px) {
-  .shell { flex-direction: column; height: auto; overflow: visible; }
-
-  .sidebar {
-    width: 100%; min-width: 0; height: auto;
-    flex-direction: row; flex-wrap: wrap;
-    border-right: none; border-bottom: 1px solid var(--border);
-    overflow-x: auto; overflow-y: hidden;
-  }
-
-  .sb-logo  { border-bottom: none; padding: 12px 16px; }
-  .sb-nav   { display: flex; flex-direction: row; border-bottom: none; padding: 0; }
-  .nav-item { padding: 12px 14px; border-left: none; border-bottom: 3px solid transparent; white-space: nowrap; }
-  .nav-item.on { border-bottom-color: var(--accent); border-left: none; }
-
-  /* Hide sidebar-only panels on mobile */
-  .sb-head, .sb-shortlist, .sb-risk, .sb-feed { display: none; }
-
-  .main { padding: 12px; }
-  .cards { grid-template-columns: 1fr; }
-  .rules { grid-template-columns: 1fr; }
-  html, body { overflow: auto; }
-  .main { overflow: visible; }
-}
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap');
+  :root{--bg:#070b0f;--surface:#0d1318;--surface2:#10171e;--border:#1e2a35;--border2:#2a3a4a;--text:#c8d8e8;--muted:#506070;--accent:#00c8ff;--green:#00e87a;--red:#ff3a5c;--orange:#ff8c00;--yellow:#ffd600;--purple:#a855f7;--elite:#ff6b00;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,200,255,0.018) 1px,transparent 1px),linear-gradient(90deg,rgba(0,200,255,0.018) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0;}
+  .app{position:relative;z-index:1;max-width:1500px;margin:0 auto;padding:18px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 0 16px;border-bottom:1px solid var(--border);margin-bottom:18px;flex-wrap:wrap;gap:12px;}
+  .logo{font-family:'Bebas Neue';font-size:30px;letter-spacing:4px;color:#fff;line-height:1;}
+  .logo span{color:var(--accent);}
+  .logo small{display:block;font-family:'Space Mono';font-size:9px;letter-spacing:2px;color:var(--muted);margin-top:4px;}
+  .top-right{display:flex;align-items:center;gap:18px;font-family:'Space Mono';font-size:10px;color:var(--muted);}
+  .live-dot{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:6px;animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .refresh-btn{background:var(--surface2);border:1px solid var(--border2);color:var(--accent);font-family:'Space Mono';font-size:10px;letter-spacing:1px;padding:8px 14px;cursor:pointer;transition:all .15s;}
+  .refresh-btn:hover{border-color:var(--accent);background:rgba(0,200,255,0.06);}
+  .ticker{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:18px;}
+  .tick{background:var(--surface);border:1px solid var(--border);padding:12px 14px;cursor:pointer;transition:border-color .15s;position:relative;overflow:hidden;}
+  .tick:hover,.tick.sel{border-color:var(--accent);}
+  .tick.sel::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent);}
+  .tick-pair{font-family:'Bebas Neue';font-size:17px;letter-spacing:2px;color:#fff;}
+  .tick-price{font-family:'Space Mono';font-size:13px;font-weight:700;margin-top:3px;}
+  .tick-state{font-family:'Space Mono';font-size:8px;letter-spacing:1px;margin-top:5px;}
+  .tick-dist{font-family:'Space Mono';font-size:8px;color:var(--muted);margin-top:2px;}
+  .c-green{color:var(--green)}.c-red{color:var(--red)}.c-blue{color:var(--accent)}.c-yellow{color:var(--yellow)}.c-orange{color:var(--elite)}.c-muted{color:var(--muted)}
+  .tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:18px;}
+  .tab{font-family:'Space Mono';font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:10px 20px;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;user-select:none;}
+  .tab:hover{color:var(--text);}
+  .tab.on{color:var(--accent);border-bottom-color:var(--accent);}
+  .page{display:none;}
+  .page.on{display:block;animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .grid2{display:grid;grid-template-columns:1fr 320px;gap:16px;}
+  @media(max-width:1080px){.grid2{grid-template-columns:1fr}}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:760px){.cards{grid-template-columns:1fr}.ticker{grid-template-columns:repeat(3,1fr)}}
+  .card{background:var(--surface);border:1px solid var(--border);overflow:hidden;transition:border-color .15s;}
+  .card.b-elite{border-color:rgba(255,107,0,.4)}.card.b-sell{border-color:rgba(255,58,92,.25)}.card.b-buy{border-color:rgba(0,232,122,.25)}.card.b-pend{border-color:rgba(0,200,255,.25)}.card.b-warn{border-color:rgba(255,140,0,.5)}
+  .banner{padding:6px 14px;font-family:'Space Mono';font-size:9px;letter-spacing:1px;display:flex;align-items:center;gap:6px;}
+  .bn-green{background:rgba(0,232,122,.07);color:var(--green);border-bottom:1px solid rgba(0,232,122,.2)}
+  .bn-blue{background:rgba(0,200,255,.07);color:var(--accent);border-bottom:1px solid rgba(0,200,255,.2)}
+  .bn-red{background:rgba(255,58,92,.07);color:var(--red);border-bottom:1px solid rgba(255,58,92,.2)}
+  .bn-orange{background:rgba(255,140,0,.08);color:var(--orange);border-bottom:1px solid rgba(255,140,0,.25)}
+  .card-h{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 9px;border-bottom:1px solid var(--border);}
+  .card-pair{font-family:'Bebas Neue';font-size:20px;letter-spacing:3px;color:#fff;}
+  .badges{display:flex;flex-direction:column;gap:4px;align-items:flex-end;}
+  .badge{font-family:'Space Mono';font-size:8px;letter-spacing:1.5px;padding:3px 7px;border:1px solid;text-transform:uppercase;}
+  .bd-sell{border-color:var(--red);color:var(--red);background:rgba(255,58,92,.08)}
+  .bd-buy{border-color:var(--green);color:var(--green);background:rgba(0,232,122,.08)}
+  .bd-pend{border-color:var(--accent);color:var(--accent);background:rgba(0,200,255,.08)}
+  .bd-skip{border-color:var(--muted);color:var(--muted)}
+  .bd-rr{border-color:rgba(255,107,0,.4);color:var(--elite)}
+  .card-b{padding:12px 14px;}
+  .lv{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px;}
+  .lv-l{font-family:'Space Mono';font-size:8px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px;}
+  .lv-v{font-family:'Space Mono';font-size:12px;font-weight:700;color:#fff;}
+  .live-strip{display:flex;justify-content:space-between;align-items:center;background:var(--surface2);border:1px solid var(--border);padding:8px 12px;margin-bottom:11px;}
+  .live-price{font-family:'Space Mono';font-size:15px;font-weight:700;color:#fff;}
+  .live-lbl{font-family:'Space Mono';font-size:8px;color:var(--muted);letter-spacing:1px;}
+  .prox{font-family:'Space Mono';font-size:9px;text-align:right;line-height:1.5;}
+  .conf{display:flex;align-items:center;gap:9px;margin-bottom:9px;}
+  .conf-bar{flex:1;height:3px;background:var(--border);}
+  .conf-fill{height:100%;}
+  .conf-pct{font-family:'Space Mono';font-size:10px;font-weight:700;}
+  .note{font-size:11px;color:var(--muted);border-top:1px solid var(--border);padding-top:9px;line-height:1.45;display:flex;gap:7px;}
+  .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+  .dt-g{background:var(--green)}.dt-b{background:var(--accent)}.dt-y{background:var(--yellow)}.dt-o{background:var(--elite)}.dt-r{background:var(--red)}
+  .side{display:flex;flex-direction:column;gap:14px;}
+  .panel{background:var(--surface);border:1px solid var(--border);}
+  .panel-h{padding:9px 14px;border-bottom:1px solid var(--border);font-family:'Space Mono';font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between;}
+  .ai{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;gap:11px;}
+  .ai:last-child{border-bottom:none}
+  .ai-n{font-family:'Bebas Neue';font-size:18px;color:var(--border2);width:18px;flex-shrink:0;}
+  .ai-p{font-family:'Space Mono';font-size:10px;font-weight:700;color:#fff;margin-bottom:2px;}
+  .ai-d{font-size:10.5px;color:var(--muted);line-height:1.4;}
+  .ai.u .ai-p,.ai.u .ai-n{color:var(--red)}
+  .ai.g .ai-p,.ai.g .ai-n{color:var(--green)}
+  .rk{padding:10px 14px;}
+  .rk-r{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-family:'Space Mono';font-size:10px;}
+  .rk-r:last-child{border-bottom:none}
+  .rk-r.tot{color:#fff;font-weight:700;}
+  table{width:100%;border-collapse:collapse;font-family:'Space Mono';font-size:10px;}
+  th{text-align:left;padding:9px 12px;color:var(--muted);letter-spacing:1px;font-size:8px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+  td{padding:9px 12px;border-bottom:1px solid var(--border);}
+  tr:hover td{background:rgba(0,200,255,0.02);}
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:760px){.rules{grid-template-columns:1fr}}
+  .rule{background:var(--surface);border:1px solid var(--border);padding:14px 16px;}
+  .rule h3{font-family:'Bebas Neue';font-size:16px;letter-spacing:2px;color:var(--accent);margin-bottom:8px;}
+  .rule p,.rule li{font-size:12px;color:var(--text);line-height:1.55;}
+  .rule ul{padding-left:16px;margin-top:4px;}
+  .rule .hl{color:var(--yellow);}
+  .upd-time{font-family:'Space Mono';font-size:9px;color:var(--muted);}
+  .footer{margin-top:28px;padding:14px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-family:'Space Mono';font-size:9px;color:var(--muted);letter-spacing:1px;}
+  .err-banner{display:none;background:rgba(255,58,92,.08);border:1px solid rgba(255,58,92,.3);color:var(--red);font-family:'Space Mono';font-size:10px;padding:9px 14px;margin-bottom:14px;}
+  .fresh-strip{display:flex;align-items:flex-start;gap:10px;margin-bottom:11px;padding:8px 12px;border:1px solid var(--border);background:var(--surface2);}
+  .fresh-tag{font-family:'Space Mono';font-size:10px;font-weight:700;letter-spacing:1px;padding:3px 9px;border:1px solid;white-space:nowrap;flex-shrink:0;}
+  .fr-enter{color:var(--green);border-color:var(--green);background:rgba(0,232,122,.1);}
+  .fr-cond{color:var(--yellow);border-color:var(--yellow);background:rgba(255,214,0,.1);}
+  .fr-late{color:var(--red);border-color:var(--red);background:rgba(255,58,92,.1);}
+  .fr-no{color:var(--muted);border-color:var(--muted);}
+  .fresh-txt{font-size:10.5px;color:var(--muted);line-height:1.45;}
+  .fresh-lbl{font-family:'Space Mono';font-size:8px;color:var(--muted);letter-spacing:1px;margin-bottom:4px;display:block;}
+  .flat-banner{background:rgba(0,232,122,.06);border:1px solid rgba(0,232,122,.25);padding:9px 16px;margin-bottom:18px;display:flex;align-items:center;gap:10px;font-family:'Space Mono';font-size:10px;letter-spacing:1px;color:var(--green);flex-wrap:wrap;}
+  .flat-banner b{color:#fff;}
+  .arrow-strip{display:flex;align-items:flex-start;gap:10px;margin-bottom:11px;padding:7px 12px;border:1px dashed var(--border2);background:rgba(255,255,255,0.01);}
+  .arrow-tag{font-family:'Space Mono';font-size:9px;font-weight:700;letter-spacing:1px;padding:3px 8px;border:1px solid;white-space:nowrap;flex-shrink:0;}
+  .ar-close{color:var(--green);border-color:var(--green);}
+  .ar-mid{color:var(--yellow);border-color:var(--yellow);}
+  .ar-far{color:var(--red);border-color:var(--red);}
+  .ar-none{color:var(--muted);border-color:var(--muted);}
+  .arrow-txt{font-size:10px;color:var(--muted);line-height:1.45;}
+  .arrow-lbl{font-family:'Space Mono';font-size:8px;color:var(--muted);letter-spacing:1px;margin-bottom:4px;display:block;}
 </style>
 </head>
 <body>
-
-<!-- ── Marquee ────────────────────────────────────────────────── -->
-<div class="marquee-wrap">
-  <div class="marquee-track" id="marquee"></div>
-</div>
-
-<!-- ── App shell ─────────────────────────────────────────────── -->
-<div class="shell">
-
-  <!-- Sidebar -->
-  <aside class="sidebar">
-    <div class="sb-logo">
-      <div class="sb-logo-text">FX <span style="-webkit-text-fill-color:var(--accent)">ENGINE</span></div>
-      <small>EXECUTION PLATFORM · ELLIOTT WAVE</small>
+<div class="app">
+  <div class="topbar">
+    <div class="logo">FX <span>ENGINE</span><small>EXECUTION PLATFORM · ELLIOTT WAVE ENGINE</small></div>
+    <div class="top-right">
+      <div><span class="live-dot"></span><span id="clock">--:--:--</span></div>
+      <div>6-PAIR PDF: JUN 30 · GOLD: JUN 30</div>
+      <button class="refresh-btn" onclick="fetchPrices()">↻ REFRESH PRICES</button>
     </div>
+  </div>
 
-    <nav class="sb-nav">
-      <div class="nav-item on" data-page="exec"><span class="nav-icon">◈</span>Execution</div>
-      <div class="nav-item" data-page="history"><span class="nav-icon">◎</span>PDF History</div>
-      <div class="nav-item" data-page="rules"><span class="nav-icon">◉</span>Rulebook</div>
-    </nav>
+  <div class="err-banner" id="errBanner">⚠ ALL LIVE PRICE SOURCES UNREACHABLE — tried Frankfurter (ECB) + exchangerate.host. Could be weekend/market-closed, a network block, or rate limiting. Levels still valid — verify current price in MT5. Hit ↻ to retry.</div>
 
-    <div class="sb-head">Fresh Entry</div>
-    <div class="sb-shortlist" id="sb-shortlist"></div>
+  <div class="flat-banner">
+    ⚑ <b>FLAT ACCOUNT MODE</b> · Jun 30: XAUUSD — 3 attempts to fall in June, new lows each time but NO significant decline. New reversal pattern forming — stay patient, do NOT short · EURUSD/GBPUSD: 5th consecutive trail SL lower — analyst confirms ABC correction ENDED, long-term decline forming · USDJPY: Sell Stop 161.070 unchanged at ending diagonal apex — still ENTER · USDCHF Wave 3 active — re-enter only on dip to 0.80113 · AUDUSD Wave (2) correction continues · USDCAD WXY complex correction ongoing — no setup yet
+  </div>
 
-    <div class="sb-head">Risk Plan</div>
-    <div class="sb-risk">
-      <div class="rp-row"><span class="rp-label">USDJPY</span><span class="rp-val c-green">ENTER · €100</span></div>
-      <div class="rp-row"><span class="rp-label">XAUUSD</span><span class="rp-val c-yellow">watch · 3,765</span></div>
-      <div class="rp-row"><span class="rp-label">USDCHF</span><span class="rp-val c-yellow">DIP · €100</span></div>
-      <div class="rp-row"><span class="rp-label">AUDUSD</span><span class="rp-val c-muted">no trade</span></div>
-      <div class="rp-row"><span class="rp-label">USDCAD</span><span class="rp-val c-muted">no trade</span></div>
-      <div class="rp-row"><span class="rp-label">EUR/GBP</span><span class="rp-val c-red">skip / trail</span></div>
-      <div class="rp-row tot"><span class="rp-label">OPEN RISK</span><span class="rp-val c-green">€0 flat</span></div>
-    </div>
+  <div class="ticker" id="ticker"></div>
 
-    <div class="sb-feed">
-      <div class="feed-row">
-        <span class="rp-label">SOURCE</span>
-        <span class="feed-src" id="feedTime">—</span>
-      </div>
-      <div style="color:var(--muted);font-size:8.5px;margin-bottom:10px;line-height:1.5" id="feedNote">
-        ECB reference — indicative only.<br>Execute on MT5 prices.
-      </div>
-      <button class="refresh-btn" onclick="fetchPrices()">
-        <span class="refresh-icon">↻</span> REFRESH PRICES
-      </button>
-    </div>
-  </aside>
+  <div class="tabs">
+    <div class="tab on" data-page="exec">Execution</div>
+    <div class="tab" data-page="history">PDF History</div>
+    <div class="tab" data-page="rules">Rulebook</div>
+  </div>
 
-  <!-- Main -->
-  <main class="main">
-
-    <!-- Execution page -->
-    <div class="page on" id="page-exec">
-      <div class="err-banner" id="errBanner">⚠ ALL LIVE PRICE SOURCES UNREACHABLE — tried Frankfurter (ECB) + exchangerate.host. Verify current price in MT5. Hit ↻ to retry.</div>
-      <div class="flat-banner">
-        <span>⚑</span>
-        <span><b>FLAT ACCOUNT MODE</b> · Jun 26: XAUUSD upgraded — Wave (4) correction now has a clear buy zone near 3,765 (78.6% Fib) · USDJPY still the lone fresh trigger (Sell Stop 161.070, ending diagonal apex) · EURUSD/GBPUSD: trail SL lower per analyst instruction — moves mature · USDCHF Big Triangle complete, Wave 3 active — re-enter only on dip · AUDUSD corrective wave (2) down — no trade · USDCAD WXY correction near top — sell zone 1.431–1.452 forming, still no setup</span>
-      </div>
+  <div class="page on" id="page-exec">
+    <div class="grid2">
       <div class="cards" id="cards"></div>
-    </div>
-
-    <!-- PDF History page -->
-    <div class="page" id="page-history">
-      <div class="panel">
-        <div class="panel-h"><span>PDF Version Timeline — Delta Log</span></div>
-        <div style="overflow-x:auto">
-          <table>
-            <thead><tr><th>PDF Date</th><th>Pair</th><th>Event</th><th>Old Level</th><th>New Level</th><th>Outcome</th></tr></thead>
-            <tbody>
-              <tr><td>JUN 26</td><td class="c-yellow">XAUUSD</td><td>Wave (4) correction — buy zone 3,765 (78.6% Fib)</td><td>two scenarios / no setup</td><td class="c-yellow">Wave (4) pullback, buy near 3,765</td><td class="c-yellow">WATCH — buy at 78.6% Fib reversal</td></tr>
-              <tr><td>JUN 26</td><td class="c-green">EURUSD</td><td>Trail SL lower instruction (3rd consecutive)</td><td>1.15288</td><td class="c-green">trail below 1.15288</td><td class="c-green">ACTIVE — trailing SL, wave (3) to 1.11855</td></tr>
-              <tr><td>JUN 26</td><td class="c-green">GBPUSD</td><td>Trail SL lower instruction — Leading Diagonal + ABC</td><td>1.32733</td><td class="c-green">trail below 1.32733</td><td class="c-green">ACTIVE — trailing SL, target 1.29540</td></tr>
-              <tr><td>JUN 26</td><td class="c-yellow">USDJPY</td><td>Ending diagonal forming at Wave (B) top</td><td>161.070 conf</td><td class="c-yellow">161.070 (unchanged) · target ~153.810</td><td class="c-green">PENDING — still ENTER · wait for reversal</td></tr>
-              <tr><td>JUN 26</td><td class="c-green">USDCHF</td><td>Big Triangle (A-B-C-D-E) complete — Wave 3 active</td><td>inval 0.80113</td><td class="c-green">Wave 3 up · inval 0.80113 / 0.79097</td><td class="c-green">ACTIVE — re-enter on dip to 0.80113</td></tr>
-              <tr><td>JUN 26</td><td class="c-muted">AUDUSD</td><td>Wave (2) correction continues — Fib zones confirmed</td><td>0.676 / 0.660 / 0.643</td><td class="c-muted">38.2%=0.67580 · 50%=0.65964 · 61.8%=0.64348</td><td class="c-muted">NO TRADE — wait at Fib support</td></tr>
-              <tr><td>JUN 26</td><td class="c-muted">USDCAD</td><td>WXY near completion · sell zone 1.431–1.452 tightening</td><td>1.43141 / 1.45244</td><td class="c-muted">inval 1.47923 · target ~1.340</td><td class="c-muted">NO TRADE — looking for new setup</td></tr>
-              <tr><td>JUN 25</td><td class="c-red">AUDUSD</td><td>RE-COUNT — wave (1) done, now corrective wave (2)</td><td>BUY wave 3 · inv 0.69794</td><td class="c-red">corrective DOWN 0.676→0.643</td><td class="c-red">ONLY ON DIP → NO TRADE — buy thesis abandoned</td></tr>
-              <tr><td>JUN 25</td><td class="c-green">EURUSD</td><td>Profit lock tightened again</td><td>1.15743</td><td class="c-green">1.15288</td><td class="c-green">+213p locked · still TOO LATE</td></tr>
-              <tr><td>JUN 25</td><td class="c-green">GBPUSD</td><td>SL tightened again</td><td>1.33249</td><td class="c-green">1.32733</td><td class="c-green">+269p locked · still TOO LATE</td></tr>
-              <tr><td>JUN 25</td><td class="c-yellow">USDCHF</td><td>Breakout matured, stop raised</td><td>inval 0.79097</td><td class="c-yellow">inval 0.80113</td><td class="c-yellow">ENTER → ONLY ON DIP (ran to ~0.810)</td></tr>
-              <tr><td>JUN 25</td><td class="c-blue">USDJPY</td><td>Confirmation revised ↑ (3rd)</td><td>160.199</td><td class="c-yellow">161.070</td><td class="c-green">PENDING — still ENTER · ~90p risk · RR ~1:20</td></tr>
-              <tr><td>JUN 25</td><td class="c-muted">USDCAD</td><td>Wave Y extended, 78.6% level added</td><td>1.43141 top</td><td class="c-yellow">1.45244 added</td><td class="c-muted">NO TRADE — sell zone 1.431–1.452 forming</td></tr>
-              <tr><td>JUN 25</td><td class="c-muted">XAUUSD</td><td>Two correction scenarios — both ugly, no ideal setup</td><td>—</td><td class="c-muted">CORRECTION IN PROGRESS</td><td class="c-muted">WAIT — no short · inval 4,023.45</td></tr>
-              <tr><td>JUN 19</td><td class="c-green">USDCHF</td><td>BREAKOUT — flat → active buy</td><td>WAIT</td><td class="c-green">ACTIVE, inval 0.79097</td><td class="c-green">FRESH ENTER — first trigger in 4 days</td></tr>
-              <tr><td>JUN 19</td><td class="c-orange">USDJPY</td><td>Levels unchanged, price hit critical zone</td><td>—</td><td class="c-orange">testing right under 161.953</td><td class="c-orange">ENTER — but elevated stop-out risk</td></tr>
-              <tr><td>JUN 19</td><td class="c-green">EURUSD</td><td>Profit lock tightened again</td><td>1.16202</td><td class="c-green">1.15743</td><td class="c-green">+167p locked</td></tr>
-              <tr><td>JUN 19</td><td class="c-green">GBPUSD</td><td>Sharp drop — take 50% profit</td><td>1.34431</td><td class="c-green">1.33249</td><td class="c-green">+217p, partial close advised</td></tr>
-              <tr><td>JUN 18</td><td class="c-red">USDCAD</td><td>OLD SELL ABANDONED — new WXY count</td><td>Sell 1.39507</td><td class="c-red">FLAT / WAIT</td><td class="c-red">NO TRADE — analyst resetting</td></tr>
-              <tr><td>JUN 18</td><td class="c-blue">USDJPY</td><td>Trigger/invalidation both moved</td><td>160.238 / 160.597</td><td class="c-yellow">160.199 / 161.953</td><td class="c-green">PENDING — still ENTER</td></tr>
-              <tr><td>JUN 18</td><td class="c-green">EURUSD</td><td>Profit lock tightened again</td><td>1.16435</td><td class="c-green">1.16202</td><td class="c-green">+121p locked</td></tr>
-              <tr><td>JUN 18</td><td class="c-green">GBPUSD</td><td>Triangle resolved down, SL tightened</td><td>1.34831</td><td class="c-green">1.34431</td><td class="c-green">"Handled triangle neatly"</td></tr>
-              <tr><td>JUN 12</td><td class="c-green">EURUSD</td><td>Profit lock instruction</td><td>1.17416</td><td class="c-green">1.16435</td><td class="c-green">+98p GUARANTEED</td></tr>
-              <tr><td>JUN 12</td><td class="c-green">GBPUSD</td><td>Profit lock instruction</td><td>1.35424</td><td class="c-green">1.34831</td><td class="c-green">+59p GUARANTEED</td></tr>
-              <tr><td>MAY 26</td><td class="c-green">EURUSD</td><td>Sell active, SL → BE</td><td>1.17966</td><td>1.17416 BE</td><td class="c-green">RUNNING</td></tr>
-              <tr><td>MAY 26</td><td class="c-green">GBPUSD</td><td>Sell active, SL → BE</td><td>1.36529</td><td>1.35424 BE</td><td class="c-green">RUNNING</td></tr>
-              <tr><td>MAY 26</td><td class="c-blue">USDJPY</td><td>Pending sell created</td><td>—</td><td>157.942</td><td class="c-muted">Never triggered</td></tr>
-            </tbody>
-          </table>
+      <div class="side">
+        <div class="panel">
+          <div class="panel-h"><span>Fresh Entry Shortlist</span><span style="color:var(--green)">FLAT ACCT</span></div>
+          <div class="ai g"><div class="ai-n">✓</div><div><div class="ai-p" style="color:var(--green)">USDJPY — ENTER (pending)</div><div class="ai-d">Sell Stop 161.070, SL 161.965 (~90p). Ending diagonal at Wave (B) top — analyst: "wait and see if market reverses." Lone fresh trigger. Jun 30: unchanged.</div></div></div>
+          <div class="ai"><div class="ai-n">~</div><div><div class="ai-p" style="color:var(--yellow)">XAUUSD — WATCH · NEW PATTERN</div><div class="ai-d">Jun 30: 3 attempts to fall in June — new lows each time but no significant decline. New reversal pattern forming that could end Wave (4). Analyst: "let's keep a close eye on it." Do not short.</div></div></div>
+          <div class="ai"><div class="ai-n">~</div><div><div class="ai-p" style="color:var(--yellow)">USDCHF — ONLY ON DIP</div><div class="ai-d">Big Triangle complete, Wave 3 bullish. Re-enter only on pullback toward 0.80113. Chasing at market = poor RR.</div></div></div>
+          <div class="ai u"><div class="ai-n">✕</div><div><div class="ai-p">EURUSD — TOO LATE / TRAIL SL</div><div class="ai-d">5th consecutive trail SL instruction. Analyst confirms ABC correction ENDED — long-term decline forming. Holders: trail the stop. No fresh entry.</div></div></div>
+          <div class="ai u"><div class="ai-n">✕</div><div><div class="ai-p">GBPUSD — TOO LATE / TRAIL SL</div><div class="ai-d">5th consecutive trail SL. Analyst: "trail SL even lower." Holders: follow instruction. Nothing fresh.</div></div></div>
+          <div class="ai u"><div class="ai-n">⊘</div><div><div class="ai-p" style="color:var(--muted)">AUDUSD — NO TRADE</div><div class="ai-d">Corrective wave (2) down toward 0.676–0.643. Buy returns only at Fib support. No change Jun 30.</div></div></div>
+          <div class="ai u"><div class="ai-n">⊘</div><div><div class="ai-p" style="color:var(--muted)">USDCAD — NO TRADE</div><div class="ai-d">WXY correction ongoing — sell zone 1.431–1.452. Wait for labeled confirmation before entering.</div></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><span>Risk Plan (if all valid taken)</span><span style="color:var(--green)">€100/TRADE</span></div>
+          <div class="rk">
+            <div class="rk-r"><span>USDJPY</span><span class="c-green">ENTER (pending) · €100</span></div>
+            <div class="rk-r"><span>XAUUSD</span><span class="c-yellow">watch (new pattern forming)</span></div>
+            <div class="rk-r"><span>USDCHF</span><span class="c-yellow">DIP ONLY · €100</span></div>
+            <div class="rk-r"><span>AUDUSD</span><span class="c-muted">no trade (wave 2)</span></div>
+            <div class="rk-r"><span>USDCAD</span><span class="c-muted">no trade (no setup)</span></div>
+            <div class="rk-r"><span>EURUSD / GBPUSD</span><span class="c-red">skip (late) / trail SL</span></div>
+            <div class="rk-r tot"><span>CURRENT OPEN RISK</span><span class="c-green">€0 (flat)</span></div>
+            <div class="rk-r tot"><span>MAX IF ALL VALID TAKEN</span><span class="c-yellow">€100 now · ≤€200 incl. dip · cap 4.5%</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><span>Live Feed</span><span class="upd-time" id="feedTime">—</span></div>
+          <div class="rk" style="font-size:10px;color:var(--muted);font-family:'Space Mono';line-height:1.7;" id="feedNote">Prices via Frankfurter API (ECB reference, updated daily ~16:00 CET). Indicative only — execute on MT5 prices.</div>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- Rulebook page -->
-    <div class="page" id="page-rules">
-      <div class="rules">
-        <div class="rule"><h3>Execution States</h3><ul><li><span class="hl">WAIT</span> — structure exists, no confirmation. No entry.</li><li><span class="hl">PENDING</span> — valid setup, waiting trigger. Use pending orders.</li><li><span class="hl">ACTIVE</span> — confirmation broken, trade live. Manage only.</li><li><span class="hl">MANAGE</span> — deep in profit. No fresh entry without new structure.</li></ul></div>
-        <div class="rule"><h3>Confirmation First</h3><p>If a confirmation level exists on the chart, the entry is a pending order at that level. Never enter early. Near trigger ≠ trigger.</p></div>
-        <div class="rule"><h3>Late Entry Filter</h3><p>If price has moved far from optimal entry → <span class="hl">SKIP</span>. Confidence downgraded heavily. Chasing not justified.</p></div>
-        <div class="rule"><h3>Risk Model</h3><p>Fixed <span class="hl">€100 per trade</span>. Lot size derived from SL distance per pair. Total portfolio exposure &lt; <span class="hl">4.5%</span>.</p></div>
-        <div class="rule"><h3>Duplicate Prevention</h3><p>No automatic re-entry on an already-traded pair unless: new structure, new RR, retracement resets entry quality, or trade moved deep in profit.</p></div>
-        <div class="rule"><h3>Analyst Intent Override</h3><p>"Stay out", "wait", "corrective", "risky" → confidence downgraded regardless of chart attractiveness. Latest PDF always overrides.</p></div>
-        <div class="rule"><h3>Confidence Bands</h3><ul><li>90%+ elite · 80–89% high · 70–79% mid · 60–69% caution · &lt;60% skip</li></ul></div>
-        <div class="rule"><h3>Reading the Arrow</h3><p>Use the arrow's <span class="hl">tail (origin)</span>, not its shape. Tail near current price = good timing. Price far along = <span class="hl">too late</span>. Straight vs. bent is a drawing artifact — irrelevant.</p></div>
+  <div class="page" id="page-history">
+    <div class="panel">
+      <div class="panel-h"><span>PDF Version Timeline — Delta Log</span></div>
+      <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>PDF Date</th><th>Pair</th><th>Event</th><th>Old Level</th><th>New Level</th><th>Outcome</th></tr></thead>
+        <tbody>
+          <tr><td>JUN 30</td><td class="c-yellow">XAUUSD</td><td>3 attempts to fall in June — new lows each time, no significant decline. New reversal pattern forming.</td><td>buy zone 3,765</td><td class="c-yellow">New pattern forming — possible Wave (4) end, reversal imminent</td><td class="c-yellow">WATCH — new reversal pattern, stay patient, no short</td></tr>
+          <tr><td>JUN 30</td><td class="c-green">EURUSD</td><td>Trail SL lower (5th consecutive) — analyst: ABC correction ENDED, long-term decline forming</td><td>&lt; 1.15288</td><td class="c-green">trail even lower · target 1.11855</td><td class="c-green">ACTIVE — ABC correction confirmed ended per analyst</td></tr>
+          <tr><td>JUN 30</td><td class="c-green">GBPUSD</td><td>Trail SL lower (5th consecutive) — TP 1.29940 confirmed</td><td>&lt; 1.32733</td><td class="c-green">trail even lower · TP 1.29940</td><td class="c-green">ACTIVE — trailing SL</td></tr>
+          <tr><td>JUN 30</td><td class="c-yellow">USDJPY</td><td>Ending diagonal apex — Sell Stop 161.070 unchanged</td><td>161.070 conf</td><td class="c-yellow">161.070 (unchanged) · SL 161.965</td><td class="c-green">PENDING — still ENTER · wait for reversal</td></tr>
+          <tr><td>JUN 30</td><td class="c-green">USDCHF</td><td>Wave 3 active — re-enter on dip (unchanged)</td><td>inval 0.80113</td><td class="c-green">Wave 3 up · inval 0.80113 / 0.79097 (unchanged)</td><td class="c-green">ACTIVE — re-enter on dip to 0.80113</td></tr>
+          <tr><td>JUN 30</td><td class="c-muted">AUDUSD</td><td>Wave (2) correction ongoing — Fib zones unchanged</td><td>38.2%=0.67580</td><td class="c-muted">38.2%=0.67580 · 50%=0.65964 · 61.8%=0.64348 (unchanged)</td><td class="c-muted">NO TRADE — wait at Fib support</td></tr>
+          <tr><td>JUN 30</td><td class="c-muted">USDCAD</td><td>WXY complex correction ongoing — no new setup</td><td>1.43141 / 1.45244</td><td class="c-muted">inval 1.47923 · no change</td><td class="c-muted">NO TRADE — looking for new setup</td></tr>
+          <tr><td>JUN 26</td><td class="c-yellow">XAUUSD</td><td>Wave (4) correction — buy zone 3,765 (78.6% Fib)</td><td>two scenarios / no setup</td><td class="c-yellow">Wave (4) pullback, buy near 3,765</td><td class="c-yellow">WATCH — buy at 78.6% Fib reversal</td></tr>
+          <tr><td>JUN 26</td><td class="c-green">EURUSD</td><td>Trail SL lower instruction (3rd consecutive)</td><td>1.15288</td><td class="c-green">trail below 1.15288</td><td class="c-green">ACTIVE — trailing SL, wave (3) to 1.11855</td></tr>
+          <tr><td>JUN 26</td><td class="c-green">GBPUSD</td><td>Trail SL lower instruction — Leading Diagonal + ABC</td><td>1.32733</td><td class="c-green">trail below 1.32733</td><td class="c-green">ACTIVE — trailing SL, target 1.29540</td></tr>
+          <tr><td>JUN 26</td><td class="c-yellow">USDJPY</td><td>Ending diagonal forming at Wave (B) top</td><td>161.070 conf</td><td class="c-yellow">161.070 (unchanged) · target ~153.810</td><td class="c-green">PENDING — still ENTER · wait for reversal</td></tr>
+          <tr><td>JUN 26</td><td class="c-green">USDCHF</td><td>Big Triangle (A-B-C-D-E) complete — Wave 3 active</td><td>inval 0.80113</td><td class="c-green">Wave 3 up · inval 0.80113 / 0.79097</td><td class="c-green">ACTIVE — re-enter on dip to 0.80113</td></tr>
+          <tr><td>JUN 26</td><td class="c-muted">AUDUSD</td><td>Wave (2) correction continues — Fib zones confirmed</td><td>0.676 / 0.660 / 0.643</td><td class="c-muted">38.2%=0.67580 · 50%=0.65964 · 61.8%=0.64348</td><td class="c-muted">NO TRADE — wait at Fib support</td></tr>
+          <tr><td>JUN 26</td><td class="c-muted">USDCAD</td><td>WXY near completion · sell zone 1.431–1.452 tightening</td><td>1.43141 / 1.45244</td><td class="c-muted">inval 1.47923 · target ~1.340</td><td class="c-muted">NO TRADE — looking for new setup</td></tr>
+          <tr><td>JUN 25</td><td class="c-red">AUDUSD</td><td>RE-COUNT — wave (1) done, now corrective wave (2)</td><td>BUY wave 3 · inv 0.69794</td><td class="c-red">corrective DOWN 0.676→0.643</td><td class="c-red">ONLY ON DIP → NO TRADE — buy thesis abandoned</td></tr>
+          <tr><td>JUN 25</td><td class="c-green">EURUSD</td><td>Profit lock tightened again</td><td>1.15743</td><td class="c-green">1.15288</td><td class="c-green">+213p locked · still TOO LATE</td></tr>
+          <tr><td>JUN 25</td><td class="c-green">GBPUSD</td><td>SL tightened again</td><td>1.33249</td><td class="c-green">1.32733</td><td class="c-green">+269p locked · still TOO LATE</td></tr>
+          <tr><td>JUN 25</td><td class="c-yellow">USDCHF</td><td>Breakout matured, stop raised</td><td>inval 0.79097</td><td class="c-yellow">inval 0.80113</td><td class="c-yellow">ENTER → ONLY ON DIP (ran to ~0.810)</td></tr>
+          <tr><td>JUN 25</td><td class="c-blue">USDJPY</td><td>Confirmation revised ↑ (3rd)</td><td>160.199</td><td class="c-yellow">161.070</td><td class="c-green">PENDING — still ENTER · ~90p risk · RR ~1:20</td></tr>
+          <tr><td>JUN 25</td><td class="c-muted">USDCAD</td><td>Wave Y extended, 78.6% level added</td><td>1.43141 top</td><td class="c-yellow">1.45244 added</td><td class="c-muted">NO TRADE — sell zone 1.431–1.452 forming</td></tr>
+          <tr><td>JUN 25</td><td class="c-muted">XAUUSD</td><td>Two correction scenarios — both ugly, no ideal setup</td><td>—</td><td class="c-muted">CORRECTION IN PROGRESS</td><td class="c-muted">WAIT — no short · inval 4,023.45</td></tr>
+          <tr><td>JUN 19</td><td class="c-green">USDCHF</td><td>BREAKOUT — flat → active buy</td><td>WAIT</td><td class="c-green">ACTIVE, inval 0.79097</td><td class="c-green">FRESH ENTER — first trigger in 4 days</td></tr>
+          <tr><td>JUN 19</td><td class="c-orange">USDJPY</td><td>Levels unchanged, price hit critical zone</td><td>—</td><td class="c-orange">testing right under 161.953</td><td class="c-orange">ENTER — but elevated stop-out risk</td></tr>
+          <tr><td>JUN 19</td><td class="c-green">EURUSD</td><td>Profit lock tightened again</td><td>1.16202</td><td class="c-green">1.15743</td><td class="c-green">+167p locked</td></tr>
+          <tr><td>JUN 19</td><td class="c-green">GBPUSD</td><td>Sharp drop — take 50% profit</td><td>1.34431</td><td class="c-green">1.33249</td><td class="c-green">+217p, partial close advised</td></tr>
+          <tr><td>JUN 18</td><td class="c-red">USDCAD</td><td>OLD SELL ABANDONED — new WXY count</td><td>Sell 1.39507</td><td class="c-red">FLAT / WAIT</td><td class="c-red">NO TRADE — analyst resetting</td></tr>
+          <tr><td>JUN 18</td><td class="c-blue">USDJPY</td><td>Trigger/invalidation both moved</td><td>160.238 / 160.597</td><td class="c-yellow">160.199 / 161.953</td><td class="c-green">PENDING — still ENTER</td></tr>
+          <tr><td>JUN 18</td><td class="c-green">EURUSD</td><td>Profit lock tightened again</td><td>1.16435</td><td class="c-green">1.16202</td><td class="c-green">+121p locked</td></tr>
+          <tr><td>JUN 18</td><td class="c-green">GBPUSD</td><td>Triangle resolved down, SL tightened</td><td>1.34831</td><td class="c-green">1.34431</td><td class="c-green">"Handled triangle neatly"</td></tr>
+          <tr><td>JUN 12</td><td class="c-green">EURUSD</td><td>Profit lock instruction</td><td>1.17416</td><td class="c-green">1.16435</td><td class="c-green">+98p GUARANTEED</td></tr>
+          <tr><td>JUN 12</td><td class="c-green">GBPUSD</td><td>Profit lock instruction</td><td>1.35424</td><td class="c-green">1.34831</td><td class="c-green">+59p GUARANTEED</td></tr>
+          <tr><td>MAY 26</td><td class="c-green">EURUSD</td><td>Sell active, SL → BE</td><td>1.17966</td><td>1.17416 BE</td><td class="c-green">RUNNING</td></tr>
+          <tr><td>MAY 26</td><td class="c-green">GBPUSD</td><td>Sell active, SL → BE</td><td>1.36529</td><td>1.35424 BE</td><td class="c-green">RUNNING</td></tr>
+          <tr><td>MAY 26</td><td class="c-blue">USDJPY</td><td>Pending sell created</td><td>—</td><td>157.942</td><td class="c-muted">Never triggered</td></tr>
+        </tbody>
+      </table>
       </div>
     </div>
+  </div>
 
-  </main>
+  <div class="page" id="page-rules">
+    <div class="rules">
+      <div class="rule"><h3>Execution States</h3><ul><li><span class="hl">WAIT</span> — structure exists, no confirmation. No entry.</li><li><span class="hl">PENDING</span> — valid setup, waiting trigger. Use pending orders.</li><li><span class="hl">ACTIVE</span> — confirmation broken, trade live. Manage only.</li><li><span class="hl">MANAGE</span> — deep in profit. No fresh entry without new structure.</li></ul></div>
+      <div class="rule"><h3>Confirmation First</h3><p>If a confirmation level exists on the chart, the entry is a pending order at that level. Never enter early. Near trigger ≠ trigger.</p></div>
+      <div class="rule"><h3>Late Entry Filter</h3><p>If price has moved far from optimal entry → <span class="hl">SKIP</span>. Confidence downgraded heavily. Chasing not justified. (See: USDCHF Jun 12.)</p></div>
+      <div class="rule"><h3>Risk Model</h3><p>Fixed <span class="hl">€100 per trade</span>. Lot size derived from SL distance per pair. Total portfolio exposure &lt; <span class="hl">4.5%</span>. Confidence &gt;80% may receive larger allocation.</p></div>
+      <div class="rule"><h3>Duplicate Prevention</h3><p>No automatic re-entry on an already-traded pair unless: new structure, new RR, retracement resets entry quality, or trade moved deep in profit.</p></div>
+      <div class="rule"><h3>Analyst Intent Override</h3><p>"Stay out", "wait", "corrective", "risky" → confidence downgraded regardless of chart attractiveness. Latest PDF always overrides older PDFs.</p></div>
+      <div class="rule"><h3>Confidence Bands</h3><ul><li>90%+ elite · 80–89% high · 70–79% decent · 60–69% caution · &lt;60% skip</li></ul></div>
+      <div class="rule"><h3>Invalidation Is Hard</h3><p>Price crossing invalidation closes the trade rationale entirely. No exceptions, no re-counting hope.</p></div>
+      <div class="rule"><h3>Reading the Arrow</h3><p>Use the arrow's <span class="hl">tail (origin)</span>, not its shape. Tail near current price = move launching now (good timing). Price far along the arrow = <span class="hl">too late</span>.</p><p style="margin-top:6px">Straight vs. bent is a <span class="hl">drawing artifact, NOT a quality signal</span> — hand-drawn projections. Entry is always decided by the labeled confirmation/invalidation levels, never by arrow geometry.</p></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>FX ENGINE EXECUTION PLATFORM · NOT FINANCIAL ADVICE</div>
+    <div>PDF JUN 30 2026 · ANALYST: BAMDAD AHMADIPOUR</div>
+  </div>
 </div>
 
 <script>
-/* ── PAIRS (exact data — do not modify) ──────────────────────────── */
 const PAIRS = [
   {
     id:'EURUSD',base:'EUR',quote:'USD',dir:'SELL',state:'ELITE ACTIVE',stateCls:'bd-sell',
-    cardCls:'b-elite b-sell',banner:'🔒 TRAIL SL LOWER — WAVE (3) DOWN IN PROGRESS · TARGET 1.11855',bannerCls:'bn-green',
+    cardCls:'b-elite b-sell',banner:'🔒 TRAIL SL LOWER (5TH CONSECUTIVE) — ABC CORRECTION ENDED · LONG-TERM DECLINE FORMING · TARGET 1.11855',bannerCls:'bn-green',
     conf:93,confCls:'elite',confColor:'var(--elite)',rr:'RR 1:10',dec:5,
     levels:[['Entry (triggered)','1.17416','c-blue'],['SL (trail lower)','< 1.15288','c-green'],['Locked profit','≈ 213+ pips','c-green'],['TP target','1.11855','c-green']],
     keyLevel:1.15288,keyLabel:'SL',tp:1.11855,
-    fresh:'TOO LATE',freshCls:'fr-late',freshNote:'Entry 1.17416 long gone — Wave (3) ~75%+ complete. Analyst says "trail SL even lower to guarantee profit." Holders: trail the stop. No fresh entry.',
-    arrow:'FAR ALONG',arrowCls:'ar-far',arrowNote:'Arrow tail at the 1.180 wave-2 top — price deep into wave (3). Origin far behind = late.',
-    note:'"Move SL even lower to guarantee profit" — active management for holders · Major ABC correction confirmed targeting 0.93500 by 2027 · Bear continuation intact',dotCls:'dt-g'
+    fresh:'TOO LATE',freshCls:'fr-late',freshNote:'Entry 1.17416 long gone — Wave (3) deeply extended. 5th consecutive "trail SL even lower" instruction. Analyst Jun 30: "major ABC correction has ended, market preparing for long-term decline." Holders: trail the stop. No fresh entry.',
+    arrow:'FAR ALONG',arrowCls:'ar-far',arrowNote:'Arrow tail at the 1.180 wave-2 top — price deep into wave (3). Origin far behind = late. Jun 30: analyst confirms ABC correction ended, long-term decline forming to 0.93500.',
+    note:'"Move SL even lower to guarantee profit" (Jun 30 — 5th consecutive instruction) · Analyst confirms: major ABC correction ENDED, market preparing long-term decline · Target 1.11855 near-term → 0.93500 by 2027 · Invalidation 1.17966 (upper) / 1.15288 (trail here)',dotCls:'dt-g'
   },
   {
     id:'GBPUSD',base:'GBP',quote:'USD',dir:'SELL',state:'ACTIVE SELL',stateCls:'bd-sell',
-    cardCls:'b-sell',banner:'🔒 TRAIL SL LOWER — LEADING DIAGONAL COMPLETE · ABC CORRECTION DOWN',bannerCls:'bn-green',
+    cardCls:'b-sell',banner:'🔒 TRAIL SL LOWER (5TH CONSECUTIVE) — LEADING DIAGONAL COMPLETE · ABC CORRECTION · TP 1.29940',bannerCls:'bn-green',
     conf:90,confCls:'high',confColor:'var(--green)',rr:'',dec:5,
-    levels:[['Entry (triggered)','1.35424','c-blue'],['SL (trail lower)','< 1.32733','c-green'],['Locked profit','≈ 269+ pips','c-green'],['TP zone','1.29540','c-green']],
-    keyLevel:1.32733,keyLabel:'SL',tp:1.2954,
-    fresh:'TOO LATE',freshCls:'fr-late',freshNote:'Entry 1.35424 gone — move mature. Analyst: "trail SL even lower to guarantee profit." Nothing fresh to enter here.',
-    arrow:'FAR ALONG',arrowCls:'ar-far',arrowNote:'Arrow tail at 1.385 Leading Diagonal top — price already well below. Origin far behind = late.',
-    note:'"Move SL even lower to guarantee profit" · Leading Diagonal (5-wave) complete · ABC correction targeting 1.29540 → 1.21138 longer-term',dotCls:'dt-g'
+    levels:[['Entry (triggered)','1.35424','c-blue'],['SL (trail lower)','< 1.32733','c-green'],['Locked profit','≈ 269+ pips','c-green'],['TP zone','1.29940','c-green']],
+    keyLevel:1.32733,keyLabel:'SL',tp:1.2994,
+    fresh:'TOO LATE',freshCls:'fr-late',freshNote:'Entry 1.35424 gone — move mature. 5th consecutive "trail SL even lower to guarantee profit" instruction. Target confirmed at 1.29940. Nothing fresh to enter here.',
+    arrow:'FAR ALONG',arrowCls:'ar-far',arrowNote:'Arrow tail at 1.385 Leading Diagonal top — price well below. Origin far behind = late. Invalidation 1.36529 / 1.32733.',
+    note:'"Move SL even lower to guarantee profit" (Jun 30 — 5th consecutive) · Leading Diagonal (5-wave) complete · ABC correction TP 1.29940 near-term → 1.21138 longer-term · Invalidation 1.36529 (upper) / 1.32733 (trail here)',dotCls:'dt-g'
   },
   {
     id:'USDJPY',base:'USD',quote:'JPY',dir:'SELL',state:'PENDING SELL',stateCls:'bd-pend',
     cardCls:'b-pend b-warn',banner:'🔵 ENDING DIAGONAL APEX · SELL CONFIRMATION: 161.070 · NEAR-TERM TARGET: ~153.810',bannerCls:'bn-blue',
-    conf:78,confCls:'mid',confColor:'var(--green)',rr:'RR 1:20+',dec:3,
+    conf:78,confCls:'high',confColor:'var(--green)',rr:'RR 1:20+',dec:3,
     levels:[['Sell Stop (trigger)','161.070','c-blue'],['Invalidation / SL','161.965','c-red'],['Near-Term TP','~153.810','c-green'],['Long-Term TP (C)','~139.596','c-green']],
     keyLevel:161.070,keyLabel:'TRIGGER',tp:153.81,
-    fresh:'ENTER',freshCls:'fr-enter',freshNote:'Untriggered pending = on-time. Place Sell Stop 161.070, SL 161.965 (~90p). Fires only on break below 161.070 (reversal confirmation). ABC structure: Wave (B) top at 161.965, Wave (C) targets 139.596.',
-    arrow:'AT ORIGIN',arrowCls:'ar-close',arrowNote:'Ending diagonal forming right under Wave (B) top at 161.965. Price at the apex — do-or-die confirmation zone.',
-    note:'Analyst: "There is a chance the market will form an ending diagonal; we need to wait and see if the market reverses" · Lone fresh trigger in the platform · Short-USD in a USD-strength backdrop — size accordingly',dotCls:'dt-o'
+    fresh:'ENTER',freshCls:'fr-enter',freshNote:'Untriggered pending = on-time. Place Sell Stop 161.070, SL 161.965 (~90p). Fires only on break below 161.070 (reversal confirmation). ABC structure: Wave (B) top at 161.965, Wave (C) targets 139.596. Jun 30: unchanged.',
+    arrow:'AT ORIGIN',arrowCls:'ar-close',arrowNote:'Ending diagonal forming right under Wave (B) top at 161.965. Price at the apex — do-or-die confirmation zone. Jun 30: analyst "wait and see if the market reverses" — unchanged.',
+    note:'Analyst: "There is a chance the market will form an ending diagonal; we need to wait and see if the market reverses" · Lone fresh trigger in the platform · Confirmation level to Sell: 161.070 · Jun 30: unchanged',dotCls:'dt-o'
   },
   {
     id:'USDCAD',base:'USD',quote:'CAD',dir:'WAIT',state:'WAIT — NO SETUP',stateCls:'bd-skip',
@@ -878,350 +284,131 @@ const PAIRS = [
     conf:0,confCls:'mid',confColor:'var(--muted)',rr:'',dec:5,
     levels:[['Structure','Complex WXY','c-blue'],['61.8% Fib (Y/C end)','1.43141','c-muted'],['78.6% Fib','1.45244','c-muted'],['Invalidation','1.47923','c-red'],['After Y → target','~1.34000','c-muted']],
     keyLevel:1.431,keyLabel:'—',tp:1.34,
-    fresh:'NO TRADE',freshCls:'fr-no',freshNote:'Still no labeled confirmation or invalidation for entry. WXY correction completing near 1.431–1.452 sell zone — "looking for a new setup." Watch next file.',
-    arrow:'NO ARROW',arrowCls:'ar-none',arrowNote:'Projection points down from Y top toward ~1.34, but no trigger line drawn. Thesis, not an order.',
-    note:'Analyst: "looking for a new setup" · Wave Y/C completing in 1.431–1.452 zone · After WXY completes → impulse down toward ~1.34000',dotCls:'dt-y'
+    fresh:'NO TRADE',freshCls:'fr-no',freshNote:'Still no labeled confirmation or invalidation for entry. WXY correction completing near 1.431–1.452 sell zone — "looking for a new setup." Watch next file. Jun 30: unchanged.',
+    arrow:'NO ARROW',arrowCls:'ar-none',arrowNote:'Projection points down from Y top toward ~1.34, but no trigger line drawn. Thesis, not an order. Jun 30: unchanged.',
+    note:'Analyst: "looking for a new setup" · Wave Y/C completing in 1.431–1.452 zone · After WXY completes → impulse down toward ~1.34000 · Jun 30: unchanged',dotCls:'dt-y'
   },
   {
     id:'AUDUSD',base:'AUD',quote:'USD',dir:'WAIT',state:'WAIT — WAVE 2',stateCls:'bd-skip',
     cardCls:'watch',banner:'❌ CORRECTIVE WAVE (2) DOWN · NO TRADE · WAIT FOR FIB SUPPORT',bannerCls:'bn-red',
     conf:0,confCls:'mid',confColor:'var(--muted)',rr:'',dec:5,
-    levels:[['Wave (1) complete','~0.80105 target','c-blue'],['38.2% Fib (wave 2)','0.67580','c-muted'],['50.0% Fib','0.65964','c-muted'],['61.8% Fib (deep)','0.64348','c-muted'],['Major support','0.59137','c-muted'],['Then wave (3)','~0.80105+','c-muted']],
+    levels:[['Wave (1) complete','~0.80105 target','c-blue'],['38.2% Fib (wave 2)','0.67580','c-muted'],['50.0% Fib','0.65964','c-muted'],['61.8% Fib (deep)','0.64348','c-muted'],['8H Wave A target','0.67573','c-muted'],['Then wave (3)','~0.80105+','c-muted']],
     keyLevel:0.676,keyLabel:'—',tp:0.80,
-    fresh:'NO TRADE',freshCls:'fr-no',freshNote:'Wave (1) impulse completed. Now in corrective Wave (2) down targeting 0.67580 / 0.65964 / 0.64348. No trigger, no invalidation for trade. Buy only returns at Fib support zones.',
-    arrow:'NO ARROW',arrowCls:'ar-none',arrowNote:'Down-arrow into wave A/B is a projection — No labeled confirmation to sell. Buy returns far below at 0.676–0.643.',
-    note:'Wave (1) complete · Wave (2) corrective pullback in progress · Buy re-enters at 38.2–61.8% Fib zone (0.674–0.643) for Wave (3) toward 0.80105',dotCls:'dt-r'
+    fresh:'NO TRADE',freshCls:'fr-no',freshNote:'Wave (1) impulse completed. Now in corrective Wave (2) down. 8H shows Wave A targeting 38.2% Fib = 0.67573. No trigger, no invalidation for trade. Buy only returns at Fib support zones. Jun 30: unchanged.',
+    arrow:'NO ARROW',arrowCls:'ar-none',arrowNote:'Down-arrow into wave A/B is a projection — No labeled confirmation to sell. Buy returns far below at 0.676–0.643. Jun 30: unchanged.',
+    note:'Wave (1) complete · Wave (2) corrective pullback in progress · 38.2%=0.67580, 50%=0.65964, 61.8%=0.64348 · 8H Wave A target 0.67573 · Buy re-enters at Fib support for Wave (3) toward 0.80105 · Jun 30: unchanged',dotCls:'dt-r'
   },
   {
     id:'USDCHF',base:'USD',quote:'CHF',dir:'BUY',state:'ACTIVE BUY',stateCls:'bd-buy',
     cardCls:'b-buy',banner:'⬆ BIG TRIANGLE COMPLETE · WAVE 3 UP · INVAL 0.80113 / 0.79097',bannerCls:'bn-green',
-    conf:78,confCls:'mid',confColor:'var(--green)',rr:'',dec:5,
+    conf:78,confCls:'high',confColor:'var(--green)',rr:'',dec:5,
     levels:[['Triangle Low (C)2','~0.75200','c-muted'],['Wave 1 Level','~0.79000','c-muted'],['Invalidation #1','0.80113','c-red'],['Invalidation #2 (hard)','0.79097','c-red'],['Wave (3) Target','~0.82000+','c-green'],['Long-Term Target','~0.86000+','c-green']],
     keyLevel:0.80113,keyLabel:'SL',tp:0.82,
-    fresh:'ONLY ON DIP',freshCls:'fr-cond',freshNote:'Big Triangle (A-B-C-D-E) complete at ~0.75200. Wave 3 bullish now active. WXY correction for Wave (2) complete. Re-enter only on pullback toward 0.80113. Chasing at current price = poor RR.',
-    arrow:'MID MOVE',arrowCls:'ar-mid',arrowNote:'Arrow tail at triangle breakout zone. Wave 3 extension now underway — part of the move already captured.',
-    note:'Big Triangle pattern complete — high-confidence bullish setup · 8H confirms WXY Wave (2) done · Wave (3) targeting 0.82000 → 0.86000+ · Valid above 0.80113, hard stop 0.79097',dotCls:'dt-g'
+    fresh:'ONLY ON DIP',freshCls:'fr-cond',freshNote:'Big Triangle (A-B-C-D-E) complete at ~0.75200. Wave 3 bullish now active. Re-enter only on pullback toward 0.80113. Chasing at current price = poor RR. Invalidations: 0.80113 and 0.79097. Jun 30: unchanged.',
+    arrow:'MID MOVE',arrowCls:'ar-mid',arrowNote:'Arrow tail at triangle breakout zone. Wave 3 extension underway — part of the move already captured. Re-enter on dip only. Jun 30: unchanged.',
+    note:'Big Triangle pattern complete — high-confidence bullish setup · Wave (3) targeting 0.82000 → 0.86000+ · Valid above 0.80113, hard stop 0.79097 · Jun 30: unchanged',dotCls:'dt-g'
   },
   {
     id:'XAUUSD',base:'XAU',quote:'USD',dir:'BUY',state:'WATCH — WAVE 4',stateCls:'bd-pend',
-    cardCls:'b-pend',banner:'⚑ WAVE (4) CORRECTION — BUY ZONE NEAR 3,765 (78.6% FIB) · UPGRADED FROM JUN 25',bannerCls:'bn-blue',
-    conf:72,confCls:'mid',confColor:'var(--yellow)',rr:'',dec:2,noLive:true,
-    levels:[['78.6% Fib — Buy Zone','3,765','c-yellow'],['Wave (4) target','~3,765','c-muted'],['Wave (5) launch after','pullback end','c-blue'],['Long-term bullish','yes','c-green']],
-    keyLevel:3765,keyLabel:'BUY ZONE',tp:4500,
-    fresh:'NO TRADE',freshCls:'fr-no',freshNote:'Jun 26 upgrade: Wave (4) correction is offering a buying opportunity near the 78.6% Fibonacci level at 3,765. Watch for reversal signals in this zone to enter long for Wave (5). This is clearer than yesterday\'s "two ugly scenarios."',
-    arrow:'NEAR ORIGIN',arrowCls:'ar-close',arrowNote:'Wave (4) correction still in progress. Wait for reversal confirmation near 3,765 before entering. Do not buy blindly into the correction.',
-    note:'JUN 26: Upgraded — Wave (4) pullback identified with clear 78.6% Fib buy zone at 3,765 · Watch for reversal candles near 3,765 before entry · Wave (5) targets significantly higher after Wave (4) completes',dotCls:'dt-b'
+    cardCls:'b-pend',banner:'⚑ WAVE (4) — THREE ATTEMPTS TO FALL · NEW REVERSAL PATTERN FORMING · DO NOT SHORT',bannerCls:'bn-blue',
+    conf:72,confCls:'decent',confColor:'var(--yellow)',rr:'',dec:2,noLive:true,
+    levels:[['3 June attempts','new lows, no decline','c-yellow'],['Wave (4) bottom','~3,765 or slightly lower','c-muted'],['New pattern forming','possible reversal','c-yellow'],['Wave (5) target','6,000–6,400+','c-green'],['Long-term bias','BULLISH','c-green']],
+    keyLevel:3765,keyLabel:'BUY ZONE',tp:5600,
+    fresh:'WATCH',freshCls:'fr-cond',freshNote:'JUN 30: In June the market made 3 attempts to fall — each time making new lows but with no significant decline. Analyst sees a new pattern forming that could reverse the market. Wave (4) may be slightly lower, but long-term trend remains bullish. Watch closely — do NOT short.',
+    arrow:'NEAR ORIGIN',arrowCls:'ar-close',arrowNote:'JUN 30: Three attempts to fall in June, new lows each time, no significant decline. New reversal pattern forming. Analyst: "let\'s keep a close eye on it." Wave (4) may end near current levels. Do not buy blindly — wait for reversal confirmation.',
+    note:'JUN 30: 3 attempts to fall in June — each new low with no significant decline. New reversal pattern forming that could end Wave (4). Analyst: "wave (4) may be slightly lower but long-term trend bullish — I see a new pattern forming that could reverse the market." Wave (5) targets 6,000–6,400+ after Wave (4) completes.',dotCls:'dt-b'
   }
 ];
 
-/* ── State ───────────────────────────────────────────────────────── */
-let livePrices = {};
-const CIRC = 125.664; /* 2π × 20 */
+let livePrices={};
+function pip(p){return p.quote==='JPY'?0.01:0.0001;}
 
-function pip(p) { return p.quote === 'JPY' ? 0.01 : 0.0001; }
-
-const VERDICT_META = {
-  'fr-enter': { color: 'var(--green)',  icon: '✓' },
-  'fr-cond':  { color: 'var(--yellow)', icon: '~' },
-  'fr-late':  { color: 'var(--red)',    icon: '✕' },
-  'fr-no':    { color: 'var(--muted)',  icon: '⊘' }
-};
-
-/* ── Sparkline data — deterministic seed per pair ────────────────── */
-function seededRng(seed) {
-  let s = seed >>> 0;
-  return () => { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s / 0xffffffff; };
-}
-
-function sparkData(pair) {
-  const seed = pair.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-  const rng  = seededRng(seed);
-  const pts  = []; let v = 45 + rng() * 10;
-  for (let i = 0; i < 22; i++) {
-    v += (rng() - 0.47) * 9;
-    v  = Math.max(8, Math.min(92, v));
-    pts.push(v);
-  }
-  /* Add a directional bias so BUY trends up, SELL trends down */
-  const bias = pair.dir === 'BUY' ? 0.55 : pair.dir === 'SELL' ? -0.55 : 0;
-  return pts.map((p, i) => Math.max(2, Math.min(98, p + bias * i)));
-}
-
-/* Chart instances keyed by pair id */
-const charts = {};
-
-function renderSparklines() {
-  PAIRS.forEach(p => {
-    const canvas = document.getElementById('spark-' + p.id);
-    if (!canvas || !window.Chart) return;
-    if (charts[p.id]) { charts[p.id].destroy(); }
-
-    const isBuy  = p.dir === 'BUY';
-    const isSell = p.dir === 'SELL';
-    const lineCol = isBuy ? '#00e87a' : isSell ? '#ff3a5c' : '#506070';
-    const ctx  = canvas.getContext('2d');
-    const grad = ctx.createLinearGradient(0, 0, 0, 68);
-    grad.addColorStop(0, isBuy  ? 'rgba(0,232,122,0.22)'
-                        : isSell ? 'rgba(255,58,92,0.18)'
-                        : 'rgba(80,96,112,0.1)');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-
-    const data = sparkData(p);
-    charts[p.id] = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: data.map((_, i) => i),
-        datasets: [{ data, borderColor: lineCol, borderWidth: 1.5,
-          backgroundColor: grad, fill: true, tension: 0.42,
-          pointRadius: 0, pointHoverRadius: 0 }]
-      },
-      options: {
-        responsive: false, animation: false,
-        plugins: { legend: { display: false }, tooltip: { enabled: false } },
-        scales: { x: { display: false }, y: { display: false } }
-      }
-    });
-  });
-}
-
-/* ── Marquee ─────────────────────────────────────────────────────── */
-function renderMarquee() {
-  const html = PAIRS.map(p => {
-    const price = livePrices[p.id];
-    const ps    = price
-      ? (p.id === 'XAUUSD' ? price.toFixed(0) : price.toFixed(p.dec))
-      : '—';
-    const dc    = p.dir === 'SELL' ? 'c-red' : (p.dir === 'BUY' ? 'c-green' : 'c-muted');
-    const arrow = p.dir === 'SELL' ? '▼' : (p.dir === 'BUY' ? '▲' : '–');
-    let dist = '';
-    if (price && !p.noLive) {
-      dist = Math.abs(price - p.keyLevel) / pip(p);
-      dist = `<span class="mq-dist">${dist.toFixed(0)}p ${p.keyLabel}</span>`;
-    }
-    return `<span class="mq-item" onclick="scrollToCard('${p.id}')">
-      <span class="mq-pair">${p.id}</span>
-      <span class="mq-price ${dc}">${ps}</span>
-      <span class="mq-arrow ${dc}">${arrow}</span>
-      ${dist}
-      <span class="mq-sep">│</span>
-    </span>`;
-  }).join('');
-  /* Duplicate for seamless loop */
-  document.getElementById('marquee').innerHTML = html + html;
-}
-
-/* ── Sidebar shortlist ───────────────────────────────────────────── */
-function renderShortlist() {
-  document.getElementById('sb-shortlist').innerHTML = PAIRS.map(p => {
-    const m = VERDICT_META[p.freshCls] || { color: 'var(--muted)', icon: '○' };
-    return `<div class="sl-item" onclick="scrollToCard('${p.id}')" style="border-left-color:${m.color}">
-      <span class="sl-icon" style="color:${m.color}">${m.icon}</span>
-      <span class="sl-pair">${p.id}</span>
-      <span class="sl-verdict" style="color:${m.color}">${p.fresh}</span>
-    </div>`;
+function renderTicker(){
+  const t=document.getElementById('ticker');
+  t.innerHTML=PAIRS.map(p=>{
+    const price=livePrices[p.id];
+    const ps=(price&&p.id==='XAUUSD')?price.toFixed(0):(p.noLive?(price?price.toFixed(0):'MT5'):(price?price.toFixed(p.dec):'—'));
+    let dist=(price&&p.id==='XAUUSD')?'spot':(p.noLive?'gold (sep src)':'');
+    if(price&&!p.noLive){const pp=Math.abs(price-p.keyLevel)/pip(p);dist=`${pp.toFixed(0)}p to ${p.keyLabel}`;}
+    const dc=p.dir==='SELL'?'c-red':(p.dir==='BUY'?'c-green':'c-muted');
+    const sc=p.state.includes('PENDING')?'c-blue':dc;
+    return `<div class="tick" onclick="scrollToCard('${p.id}')"><div class="tick-pair">${p.id}</div><div class="tick-price ${dc}">${ps}</div><div class="tick-state ${sc}">${p.state}</div><div class="tick-dist">${dist}</div><div style="margin-top:5px"><span class="fresh-tag ${p.freshCls}" style="font-size:7px;padding:2px 5px;">${p.fresh}</span></div></div>`;
   }).join('');
 }
 
-/* ── Cards ───────────────────────────────────────────────────────── */
-function renderCards() {
-  const c = document.getElementById('cards');
-  c.innerHTML = PAIRS.map((p, i) => {
-    const price = livePrices[p.id];
-
-    /* Live price display */
-    const priceDisplay = price
-      ? (p.id === 'XAUUSD' ? price.toFixed(0) : price.toFixed(p.dec))
-      : (p.noLive ? '~3,800' : '—');
-
-    const liveLbl = p.noLive ? (price ? 'LIVE (XAU SPOT)' : 'USE MT5') : 'LIVE (ECB REF)';
-    const priceClass = p.dir === 'SELL' ? 'sell-price' : p.dir === 'BUY' ? 'buy-price'
-                     : p.state.includes('PENDING') ? 'pend-price' : '';
-
-    /* Proximity text */
-    let prox = p.noLive ? '<span class="c-muted">check MT5</span>'
-                        : '<span class="c-muted">—</span>';
-    if (price && !p.noLive) {
-      const dT = (price - p.keyLevel) / pip(p);
-      const dP = Math.abs(price - p.tp) / pip(p);
-      const s  = dT > 0 ? '+' : '';
-      prox = `<span class="${Math.abs(dT)<30?'c-orange':'c-muted'}">${s}${dT.toFixed(0)}p vs ${p.keyLabel}</span><br>
-              <span class="c-muted">${dP.toFixed(0)}p to TP</span>`;
-    } else if (price && p.id === 'XAUUSD') {
-      const dT = price - p.keyLevel, s = dT > 0 ? '+' : '';
-      prox = `<span class="c-muted">${s}${dT.toFixed(0)} vs ${p.keyLabel}</span>`;
-    }
-
-    /* Circular gauge SVG */
-    const offset = (CIRC * (1 - p.conf / 100)).toFixed(2);
-    const gauge = `<svg class="gauge-svg" viewBox="0 0 56 56" width="52" height="52">
-      <circle cx="28" cy="28" r="20" fill="none" stroke="var(--border2)" stroke-width="4"/>
-      <circle cx="28" cy="28" r="20" fill="none"
-        stroke="${p.confColor}" stroke-width="4" stroke-linecap="round"
-        stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"
-        transform="rotate(-90 28 28)"
-        class="gauge-arc" data-target="${offset}"/>
-      <text x="28" y="32" text-anchor="middle" class="gauge-txt"
-        fill="${p.conf===0?'var(--muted)':p.confColor}">
-        ${p.conf===0?'N/A':p.conf+'%'}
-      </text>
-    </svg>`;
-
-    return `<div class="card ${p.cardCls}" id="card-${p.id}" style="animation-delay:${i*65}ms">
-  <div class="card-banner ${p.bannerCls}">${p.banner}</div>
-  <div class="card-head">
-    <span class="card-pair">${p.id}</span>
-    <div class="badges">
-      <span class="badge ${p.stateCls}">${p.state}</span>
-      ${p.rr ? `<span class="badge bd-rr">${p.rr}</span>` : ''}
-    </div>
-  </div>
-  <div class="card-chart"><canvas id="spark-${p.id}" width="400" height="68"></canvas></div>
-  <div class="card-body">
-    <div class="live-strip">
-      <div>
-        <div class="live-lbl">${liveLbl}</div>
-        <div class="live-price ${priceClass}">${priceDisplay}</div>
-      </div>
-      <div class="prox">${prox}</div>
-    </div>
-    <div class="fresh-strip">
-      <span class="fresh-tag ${p.freshCls}">${p.fresh}</span>
-      <div><span class="fresh-lbl">FRESH ENTRY (FLAT ACCOUNT)</span><span class="fresh-txt">${p.freshNote}</span></div>
-    </div>
-    <div class="arrow-strip">
-      <span class="arrow-tag ${p.arrowCls}">↗ ${p.arrow}</span>
-      <div><span class="arrow-lbl">ARROW ORIGIN vs PRICE</span><span class="arrow-txt">${p.arrowNote}</span></div>
-    </div>
-    <div class="lv">
-      ${p.levels.map(l=>`<div><div class="lv-l">${l[0]}</div><div class="lv-v ${l[2]||''}">${l[1]}</div></div>`).join('')}
-    </div>
-    <div class="card-footer">
-      <div class="gauge-wrap">${gauge}<div class="gauge-lbl">CONF</div></div>
-      <div class="note"><span class="dot ${p.dotCls}"></span><span>${p.note}</span></div>
-    </div>
-  </div>
-</div>`;
+function renderCards(){
+  const c=document.getElementById('cards');
+  c.innerHTML=PAIRS.map(p=>{
+    const price=livePrices[p.id];
+    let prox=p.noLive?'<span class="c-muted">gold spot — check MT5<br>for exact fill</span>':'<span class="c-muted">feed offline</span>';
+    if(price&&!p.noLive){const dT=(price-p.keyLevel)/pip(p),dP=Math.abs(price-p.tp)/pip(p),s=dT>0?'+':'';prox=`<span class="${Math.abs(dT)<30?'c-orange':'c-muted'}">${s}${dT.toFixed(0)}p vs ${p.keyLabel}</span><br><span class="c-muted">${dP.toFixed(0)}p to TP</span>`;}
+    else if(price&&p.id==='XAUUSD'){const dT=price-p.keyLevel,dP=Math.abs(price-p.tp),s=dT>0?'+':'';prox=`<span class="c-muted">${s}${dT.toFixed(0)} vs ${p.keyLabel}</span><br><span class="c-muted">${dP.toFixed(0)} to wave5 TP</span>`;}
+    return `<div class="card ${p.cardCls}" id="card-${p.id}">
+<div class="banner ${p.bannerCls}">${p.banner}</div>
+<div class="card-h"><span class="card-pair">${p.id}</span><div class="badges"><span class="badge ${p.stateCls}">${p.state}</span>${p.rr?`<span class="badge bd-rr">${p.rr}</span>`:''}</div></div>
+<div class="card-b">
+<div class="live-strip"><div><div class="live-lbl">${p.noLive?(price?'LIVE (XAU SPOT)':'LIVE (USE MT5)'):'LIVE (ECB REF)'}</div><div class="live-price">${price?(p.id==='XAUUSD'?price.toFixed(0):price.toFixed(p.dec)):(p.noLive?'~3,800':'—')}</div></div><div class="prox">${prox}</div></div>
+<div class="fresh-strip"><span class="fresh-tag ${p.freshCls}">${p.fresh}</span><div><span class="fresh-lbl">FRESH ENTRY (FLAT ACCOUNT)</span><span class="fresh-txt">${p.freshNote}</span></div></div>
+<div class="arrow-strip"><span class="arrow-tag ${p.arrowCls}">↗ ${p.arrow}</span><div><span class="arrow-lbl">ARROW ORIGIN vs PRICE</span><span class="arrow-txt">${p.arrowNote}</span></div></div>
+<div class="lv">${p.levels.map(l=>`<div><div class="lv-l">${l[0]}</div><div class="lv-v ${l[2]||''}">${l[1]}</div></div>`).join('')}</div>
+<div class="conf"><span class="lv-l" style="margin:0">CONF</span><div class="conf-bar"><div class="conf-fill" style="width:${p.conf}%;background:${p.confColor}"></div></div><span class="conf-pct" style="color:${p.confColor}">${p.conf===0?'N/A':p.conf+'%'}</span></div>
+<div class="note"><span class="dot ${p.dotCls}"></span><span>${p.note}</span></div>
+</div></div>`;
   }).join('');
-
-  /* Animate gauge arcs after paint */
-  requestAnimationFrame(() => {
-    document.querySelectorAll('.gauge-arc').forEach(arc => {
-      arc.setAttribute('stroke-dashoffset', arc.dataset.target);
-    });
-    renderSparklines();
-  });
 }
 
-/* ── Scroll to card ──────────────────────────────────────────────── */
-function scrollToCard(id) {
-  document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('on'));
+function scrollToCard(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
   document.querySelector('[data-page=exec]').classList.add('on');
   showPage('exec');
-  const el = document.getElementById('card-' + id);
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el.style.outline = '2px solid var(--accent)';
-    el.style.outlineOffset = '2px';
-    setTimeout(() => { el.style.outline = ''; el.style.outlineOffset = ''; }, 1400);
-  }
+  const el=document.getElementById('card-'+id);
+  if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.borderColor='var(--accent)';setTimeout(()=>el.style.borderColor='',1200);}
 }
 
-/* ── Price fetching ──────────────────────────────────────────────── */
-async function tryJson(url) {
-  const ctrl = new AbortController();
-  const t    = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const r = await fetch(url, { signal: ctrl.signal });
-    clearTimeout(t);
-    if (!r.ok) throw new Error(r.status);
-    return await r.json();
-  } catch(e) { clearTimeout(t); throw e; }
+async function tryJson(url){
+  const ctrl=new AbortController();
+  const t=setTimeout(()=>ctrl.abort(),8000);
+  try{const r=await fetch(url,{signal:ctrl.signal});clearTimeout(t);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}
+  catch(e){clearTimeout(t);throw e;}
 }
 
-async function fetchFX() {
-  try {
-    const d = await tryJson('https://api.frankfurter.dev/v1/latest?base=USD&symbols=JPY,CAD,CHF,EUR,GBP,AUD');
-    if (d?.rates?.JPY) return { src: 'Frankfurter ECB ' + (d.date||''), rates: { USDJPY:d.rates.JPY, USDCAD:d.rates.CAD, USDCHF:d.rates.CHF, EURUSD:1/d.rates.EUR, GBPUSD:1/d.rates.GBP, AUDUSD:1/d.rates.AUD }};
-  } catch(e) {}
-  try {
-    const d = await tryJson('https://api.frankfurter.app/latest?from=USD&to=JPY,CAD,CHF,EUR,GBP,AUD');
-    if (d?.rates?.JPY) return { src: 'Frankfurter ECB ' + (d.date||''), rates: { USDJPY:d.rates.JPY, USDCAD:d.rates.CAD, USDCHF:d.rates.CHF, EURUSD:1/d.rates.EUR, GBPUSD:1/d.rates.GBP, AUDUSD:1/d.rates.AUD }};
-  } catch(e) {}
+async function fetchFX(){
+  try{const d=await tryJson('https://api.frankfurter.dev/v1/latest?base=USD&symbols=JPY,CAD,CHF,EUR,GBP,AUD');if(d&&d.rates&&d.rates.JPY)return{src:'Frankfurter ECB '+(d.date||''),rates:{USDJPY:d.rates.JPY,USDCAD:d.rates.CAD,USDCHF:d.rates.CHF,EURUSD:1/d.rates.EUR,GBPUSD:1/d.rates.GBP,AUDUSD:1/d.rates.AUD}};}catch(e){}
+  try{const d=await tryJson('https://api.frankfurter.app/latest?from=USD&to=JPY,CAD,CHF,EUR,GBP,AUD');if(d&&d.rates&&d.rates.JPY)return{src:'Frankfurter ECB '+(d.date||''),rates:{USDJPY:d.rates.JPY,USDCAD:d.rates.CAD,USDCHF:d.rates.CHF,EURUSD:1/d.rates.EUR,GBPUSD:1/d.rates.GBP,AUDUSD:1/d.rates.AUD}};}catch(e){}
   return null;
 }
 
-async function fetchGold() {
-  try { const d = await tryJson('https://api.gold-api.com/price/XAU'); if (d?.price) return d.price; } catch(e) {}
+async function fetchGold(){
+  try{const d=await tryJson('https://api.gold-api.com/price/XAU');if(d&&d.price)return d.price;}catch(e){}
   return null;
 }
 
-async function fetchPrices() {
-  const btn  = document.querySelector('.refresh-btn');
-  const fTime = document.getElementById('feedTime');
-  const fNote = document.getElementById('feedNote');
-  const err  = document.getElementById('errBanner');
-
-  fTime.textContent = 'loading…';
-  if (btn) { btn.classList.add('loading'); btn.disabled = true; }
-
-  const [fx, gold] = await Promise.all([fetchFX(), fetchGold()]);
-
-  livePrices = {};
-  if (fx) {
-    livePrices = { ...fx.rates };
-    err.style.display = 'none';
-    fTime.textContent = fx.src;
-    if (fNote) fNote.textContent = `${fx.src} — ECB reference, ~16:00 CET daily. Indicative only.`;
-  } else {
-    err.style.display = 'block';
-    fTime.textContent = 'OFFLINE';
-  }
-  if (gold) livePrices.XAUUSD = gold;
-
-  renderMarquee();
-  renderCards();
-  renderShortlist();
-
-  /* Pulse live-price elements */
-  requestAnimationFrame(() => {
-    document.querySelectorAll('.live-price').forEach(el => {
-      el.classList.remove('flashing');
-      void el.offsetWidth;
-      el.classList.add('flashing');
-    });
-  });
-
-  if (btn) { btn.classList.remove('loading'); btn.disabled = false; }
+async function fetchPrices(){
+  const err=document.getElementById('errBanner');
+  const feedTime=document.getElementById('feedTime');
+  feedTime.textContent='loading…';
+  const fx=await fetchFX();
+  const gold=await fetchGold();
+  livePrices={};
+  if(fx){livePrices={...fx.rates};err.style.display='none';feedTime.textContent=fx.src;}
+  else{err.style.display='block';feedTime.textContent='offline';}
+  if(gold){livePrices.XAUUSD=gold;}
+  renderTicker();renderCards();
 }
 
-/* ── Navigation ──────────────────────────────────────────────────── */
-function showPage(name) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
-  document.getElementById('page-' + name).classList.add('on');
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('page-'+name).classList.add('on');
 }
-
-document.querySelectorAll('.nav-item').forEach(item => {
-  item.addEventListener('click', () => {
-    document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('on'));
-    item.classList.add('on');
-    showPage(item.dataset.page);
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    showPage(t.dataset.page);
   });
 });
-
-/* ── Clock in marquee area (injected as first mq-item detail) ────── */
-function tickClock() {
-  const t = new Date().toLocaleTimeString('en-GB');
-  const el = document.getElementById('mq-clock');
-  if (el) el.textContent = t;
-}
-setInterval(tickClock, 1000);
-
-/* ── Init ────────────────────────────────────────────────────────── */
-renderMarquee();
-renderCards();
-renderShortlist();
-fetchPrices();
-setInterval(fetchPrices, 60000);
+setInterval(()=>{document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-GB');},1000);
+renderTicker();renderCards();fetchPrices();
 </script>
 </body>
 </html>
